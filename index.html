@@ -1,0 +1,525 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>我的旅行足迹 & 梦想清单</title>
+    <style>
+        :root {
+            --primary: #0A84FF;
+            --primary-gradient: linear-gradient(135deg, #0A84FF 0%, #0055D4 100%);
+            --accent-cn: #FF453A;
+            --accent-wd: #0A84FF;
+            --dream-color: #BF5AF2;
+            
+            /* 液态玻璃变量 */
+            --glass-bg: rgba(255, 255, 255, 0.25);
+            --glass-border: 1px solid rgba(255, 255, 255, 0.35);
+            --glass-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.15);
+            --blur-amt: 20px;
+            
+            --text-main: #1C1C1E;
+            --text-sub: #555;
+            --radius-l: 24px;
+        }
+
+        body {
+            font-family: -apple-system, "SF Pro Text", "Helvetica Neue", sans-serif;
+            margin: 0; padding: 0;
+            color: var(--text-main);
+            padding-bottom: 120px; /* 底部留出更多空间给 Footer */
+            min-height: 100vh;
+            background: linear-gradient(120deg, #89f7fe 0%, #66a6ff 50%, #e9defa 100%);
+            background-size: 200% 200%;
+            animation: gradientBG 15s ease infinite;
+            background-attachment: fixed;
+        }
+
+        @keyframes gradientBG { 0% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } 100% { background-position: 0% 50%; } }
+
+        .container { max-width: 800px; margin: 0 auto; padding: 20px; position: relative; z-index: 2; }
+
+        /* --- 导航栏 --- */
+        .nav-tabs {
+            position: sticky; top: 15px; z-index: 800;
+            background: rgba(255, 255, 255, 0.2);
+            backdrop-filter: blur(var(--blur-amt)); -webkit-backdrop-filter: blur(var(--blur-amt));
+            border: var(--glass-border); border-radius: 100px; padding: 6px;
+            display: flex; box-shadow: var(--glass-shadow); margin-bottom: 30px;
+            overflow-x: auto; 
+        }
+        .nav-item {
+            flex: 1; text-align: center; padding: 12px 5px; white-space: nowrap;
+            border-radius: 99px; cursor: pointer;
+            font-weight: 600; font-size: 14px; color: #444; transition: 0.3s;
+        }
+        .nav-item.active {
+            background: rgba(255, 255, 255, 0.8); color: var(--primary);
+            box-shadow: 0 4px 15px rgba(0,0,0,0.05); font-weight: 700;
+        }
+
+        /* --- 通用卡片 --- */
+        .glass-panel, .card, .record-card, .tl-card, .stat-box, .cont-card {
+            background: var(--glass-bg);
+            backdrop-filter: blur(var(--blur-amt)); -webkit-backdrop-filter: blur(var(--blur-amt));
+            border: var(--glass-border); border-radius: var(--radius-l);
+            box-shadow: var(--glass-shadow);
+        }
+        .card { padding: 25px; margin-bottom: 30px; position: relative; transition: 0.3s; }
+        .card.editing { border: 2px solid var(--primary); background: rgba(255,255,255,0.6); } /* 编辑模式高亮 */
+
+        /* --- 底部数据管理 (NEW) --- */
+        .footer-actions {
+            margin-top: 40px; text-align: center; font-size: 12px; 
+            color: rgba(0,0,0,0.5); display: flex; justify-content: center; gap: 20px;
+            padding: 15px; background: rgba(255,255,255,0.2); border-radius: 30px;
+            backdrop-filter: blur(10px); width: fit-content; margin-left: auto; margin-right: auto;
+        }
+        .footer-link { cursor: pointer; transition: 0.2s; display: flex; align-items: center; gap: 4px; }
+        .footer-link:hover { transform: scale(1.1); color: #000; }
+        .footer-link.danger:hover { color: #FF3B30; }
+
+        /* --- 梦想清单 --- */
+        .dream-input-group { display: flex; gap: 10px; margin-bottom: 25px; }
+        .dream-input { flex: 1; padding: 15px; border-radius: 16px; border: 1px solid rgba(255,255,255,0.3); background: rgba(255,255,255,0.5); font-size: 16px; outline: none; transition: 0.2s; }
+        .dream-input:focus { background: rgba(255,255,255,0.9); box-shadow: 0 0 0 2px var(--dream-color); }
+        .btn-add-dream { background: var(--dream-color); color: white; border: none; padding: 0 20px; border-radius: 16px; font-weight: 700; cursor: pointer; font-size: 24px; line-height: 1; box-shadow: 0 4px 15px rgba(191, 90, 242, 0.3); }
+        .dream-list { display: flex; flex-direction: column; gap: 15px; }
+        .dream-item { display: flex; align-items: center; padding: 18px; background: rgba(255,255,255,0.4); border-radius: 18px; border: 1px solid rgba(255,255,255,0.2); transition: all 0.3s ease; }
+        .dream-item.done { background: rgba(255,255,255,0.2); opacity: 0.7; }
+        .checkbox-wrapper { width: 24px; height: 24px; margin-right: 15px; border: 2px solid var(--dream-color); border-radius: 8px; display: flex; align-items: center; justify-content: center; cursor: pointer; background: rgba(255,255,255,0.5); }
+        .dream-item.done .checkbox-wrapper { background: var(--dream-color); border-color: var(--dream-color); }
+        .checkbox-icon { color: white; font-size: 16px; opacity: 0; transform: scale(0.5); transition: 0.2s; }
+        .dream-item.done .checkbox-icon { opacity: 1; transform: scale(1); }
+        .dream-text { flex: 1; font-size: 16px; font-weight: 500; color: #333; word-break: break-all; }
+        .dream-item.done .dream-text { text-decoration: line-through; color: #888; }
+        .dream-del { background: none; border: none; color: #FF3B30; opacity: 0.5; font-size: 18px; padding: 5px; cursor: pointer; }
+
+        /* --- 表单与列表 --- */
+        .type-switch { display: flex; background: rgba(255,255,255,0.3); border-radius: 14px; padding: 4px; margin-bottom: 20px; }
+        .type-opt { flex: 1; text-align: center; padding: 10px; border-radius: 12px; cursor: pointer; color: #555; transition: 0.2s; font-weight: 600; }
+        .type-opt.active { background: rgba(255,255,255,0.9); color: var(--text-main); }
+        .type-opt.active.cn { color: var(--accent-cn); } .type-opt.active.wd { color: var(--accent-wd); }
+
+        .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px; }
+        .full-w { grid-column: 1 / -1; }
+        label { display: block; font-size: 12px; font-weight: 700; color: #444; margin-bottom: 8px; }
+        input, select, textarea { width: 100%; border: 1px solid rgba(255,255,255,0.3); background: rgba(255,255,255,0.4); padding: 15px; border-radius: 14px; font-size: 16px; color: #222; box-sizing: border-box; backdrop-filter: blur(5px); }
+        input:focus, select:focus, textarea:focus { background: rgba(255,255,255,0.8); outline: none; box-shadow: 0 0 0 2px var(--primary); }
+        .btn-save { width: 100%; background: var(--primary-gradient); color: white; padding: 16px; border-radius: 16px; border: none; font-size: 17px; font-weight: 700; cursor: pointer; box-shadow: 0 10px 25px rgba(10, 132, 255, 0.3); transition: transform 0.1s; }
+        .btn-save:active { transform: scale(0.98); }
+        .btn-cancel { width: 100%; background: rgba(255,255,255,0.5); color: #555; margin-top: 10px; padding: 12px; border-radius: 16px; border: 1px solid rgba(0,0,0,0.1); cursor: pointer; font-weight: 600; }
+
+        .record-card { position: relative; border-left: 6px solid transparent; margin-bottom: 18px; padding: 22px; border-radius: 20px; transition: transform 0.2s; cursor: pointer; }
+        .record-card:hover { background: rgba(255, 255, 255, 0.6); transform: translateY(-2px); }
+        .record-card.cn { border-left-color: var(--accent-cn); } .record-card.wd { border-left-color: var(--accent-wd); }
+        .rc-header { display: flex; justify-content: space-between; margin-bottom: 10px; }
+        .rc-loc { font-size: 18px; font-weight: 800; } .rc-date { font-size: 13px; color: #666; background: rgba(255,255,255,0.5); padding: 4px 10px; border-radius: 8px; }
+        .jump-badge { display: inline-flex; font-size: 12px; color: var(--primary); background: rgba(255,255,255,0.7); padding: 6px 12px; border-radius: 20px; margin-top: 12px; font-weight: 600; }
+        .actions { display: flex; gap: 10px; float: right; margin-top: 8px; position: relative; z-index: 5; }
+        .btn-act { padding: 6px 12px; border-radius: 8px; border: none; font-size: 12px; font-weight: 600; cursor: pointer; }
+        .btn-edit { background: rgba(10, 132, 255, 0.1); color: var(--primary); }
+        .btn-del { background: rgba(255, 69, 58, 0.1); color: #FF453A; }
+
+        /* Timeline & Stats & Gallery */
+        .timeline-container { padding: 10px 0; } .tl-item { display: flex; gap: 18px; margin-bottom: 35px; position: relative; scroll-margin-top: 100px; }
+        .tl-line { position: absolute; left: 60px; top: 25px; bottom: -45px; width: 2px; background: rgba(255,255,255,0.5); } .tl-item:last-child .tl-line { display: none; }
+        .tl-date-box { width: 50px; flex-shrink: 0; text-align: right; padding-top: 5px; color: #333; } .tl-day { font-size: 22px; font-weight: 800; line-height: 1; } .tl-my { font-size: 12px; opacity: 0.7; }
+        .tl-dot { width: 14px; height: 14px; border-radius: 50%; background: rgba(255,255,255,0.8); border: 3px solid var(--primary); flex-shrink: 0; margin-top: 8px; position: relative; z-index: 1; }
+        .tl-card { flex: 1; padding: 18px; border: 2px solid transparent; }
+        .highlight-flash .tl-card { animation: pulseGlow 2s ease; border-color: var(--primary); background: rgba(255,255,255,0.8); }
+        @keyframes pulseGlow { 0% {transform:scale(1);} 50% {transform:scale(1.03);} 100% {transform:scale(1);} }
+        .stack-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(75px, 1fr)); gap: 8px; margin-top: 12px; }
+        .stack-img { aspect-ratio: 1; border-radius: 10px; overflow: hidden; cursor: zoom-in; } .stack-img img { width: 100%; height: 100%; object-fit: cover; }
+
+        .stat-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 30px; }
+        .stat-box { padding: 20px 10px; text-align: center; } .sn { font-size: 24px; font-weight: 900; color: var(--primary); } .sl { font-size: 12px; color: var(--text-sub); margin-top: 6px; font-weight: 600; }
+        .cont-card { padding: 20px; margin-bottom: 15px; } .cont-title { font-weight: 800; margin-bottom: 12px; display: flex; justify-content: space-between; border-bottom: 1px solid rgba(255,255,255,0.3); padding-bottom: 10px; }
+        .badge-wall { display: flex; flex-wrap: wrap; gap: 8px; } .badge { font-size: 12px; padding: 6px 12px; border-radius: 8px; background: rgba(255,255,255,0.5); color: #888; }
+        .badge.lit { background: #E5F1FF; color: #007AFF; font-weight: 700; } .badge.lit-cn { background: #FFF0F0; color: #FF3B30; font-weight: 700; }
+
+        .modal { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.95); z-index: 2000; display: none; flex-direction: column; justify-content: center; align-items: center; }
+        .modal.active { display: flex; animation: fadeIn 0.3s; } .modal-img { max-width: 100%; max-height: 80%; border-radius: 8px; box-shadow: 0 0 50px rgba(0,0,0,0.5); }
+        .modal-bar { position: absolute; bottom: 50px; background: rgba(255,255,255,0.15); padding: 12px 24px; border-radius: 40px; color: white; backdrop-filter: blur(15px); display: flex; gap: 25px; align-items: center; border: 1px solid rgba(255,255,255,0.1); }
+        .nav-arrow { background: none; border: none; color: white; font-size: 24px; cursor: pointer; padding: 0 10px; } .close-btn { position: absolute; top: 30px; right: 30px; width: 40px; height: 40px; background: rgba(255,255,255,0.2); border-radius: 50%; color: white; font-size: 24px; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+
+        .hidden { display: none !important; }
+        @keyframes fadeIn { from{opacity:0} to{opacity:1} }
+        #toast { position: fixed; top: 30px; left: 50%; transform: translateX(-50%); background: rgba(0,0,0,0.85); color: #fff; padding: 12px 24px; border-radius: 30px; z-index: 3000; display: none; font-weight: 600; backdrop-filter: blur(8px); box-shadow: 0 10px 30px rgba(0,0,0,0.2); }
+    </style>
+</head>
+<body>
+
+<div id="toast"></div>
+
+<div class="container">
+    <div class="nav-tabs">
+        <div class="nav-item active" id="tab-list" onclick="App.switchTab('list')">📝 记录</div>
+        <div class="nav-item" id="tab-gallery" onclick="App.switchTab('gallery')">📷 相册</div>
+        <div class="nav-item" id="tab-stats" onclick="App.switchTab('stats')">📊 统计</div>
+        <div class="nav-item" id="tab-dreams" onclick="App.switchTab('dreams')" style="color:var(--dream-color)">🌟 梦想清单</div>
+    </div>
+
+    <!-- 1. 记录页 -->
+    <div id="page-list">
+        <div class="card" id="input-card">
+            <div class="type-switch">
+                <div class="type-opt cn active" id="sw-cn" onclick="App.setType('china')">🇨🇳 国内行程</div>
+                <div class="type-opt wd" id="sw-wd" onclick="App.setType('world')">🌍 国际行程</div>
+            </div>
+            <div class="form-row">
+                <div class="grp-cn full-w"><label>省份 / 直辖市</label><select id="inp-prov" onchange="App.updCity()"></select></div>
+                <div class="grp-cn full-w"><label>城市</label><select id="inp-city"><option value="">请先选省份</option></select></div>
+                <div class="grp-wd full-w hidden"><label>国家 / 地区</label><input list="dl-world" id="inp-country" placeholder="搜索目的地..."><datalist id="dl-world"></datalist></div>
+                <div class="full-w"><label>具体地点</label><input type="text" id="inp-spot" placeholder="地标/景点 (可选)"></div>
+                <div><label>日期</label><input type="date" id="inp-date"></div>
+                <div><label>上传照片</label><div style="position:relative; height:50px;"><button style="width:100%; height:100%; border:2px dashed rgba(0,0,0,0.2); background:rgba(255,255,255,0.5); border-radius:12px; color:#666; font-weight:600;">+ 选择/追加图片</button><input type="file" id="inp-photos" multiple accept="image/*" style="position:absolute; top:0; left:0; width:100%; height:100%; opacity:0; cursor:pointer;"></div></div>
+            </div>
+            <div style="margin-bottom:20px;"><label>旅行笔记</label><textarea id="inp-note" rows="2" placeholder="写下此刻的感受..."></textarea></div>
+            <button class="btn-save" id="btn-save" onclick="App.save()">✨ 保存记录</button>
+            <button class="btn-cancel hidden" id="btn-cancel" onclick="App.cancelEdit()">取消编辑</button>
+        </div>
+        <div id="list-container"></div>
+    </div>
+
+    <!-- 2. 相册页 -->
+    <div id="page-gallery" class="hidden"><div class="timeline-container" id="timeline-root"></div></div>
+
+    <!-- 3. 统计页 -->
+    <div id="page-stats" class="hidden">
+        <div class="stat-grid">
+            <div class="stat-box"><div class="sn" id="st-trips">0</div><div class="sl">总行程</div></div>
+            <div class="stat-box"><div class="sn" id="st-photos">0</div><div class="sl">云端相册</div></div>
+            <div class="stat-box"><div class="sn" id="st-places">0</div><div class="sl">点亮地区</div></div>
+        </div>
+        <div id="stats-container"></div>
+    </div>
+
+    <!-- 4. 梦想清单 -->
+    <div id="page-dreams" class="hidden">
+        <div class="card">
+            <div class="dream-input-group">
+                <input type="text" id="inp-dream" class="dream-input" placeholder="输入下一个旅行梦想...">
+                <button class="btn-add-dream" onclick="App.addDream()">+</button>
+            </div>
+            <div class="dream-list" id="dream-container"></div>
+        </div>
+    </div>
+
+    <!-- 底部数据管理区 (NEW) -->
+    <div class="footer-actions">
+        <div class="footer-link" onclick="App.exportData()">📤 备份数据</div>
+        <div class="footer-link" onclick="document.getElementById('file-import').click()">📥 恢复数据</div>
+        <div class="footer-link danger" onclick="App.resetData()">🗑️ 重置所有</div>
+    </div>
+    <input type="file" id="file-import" style="display:none" onchange="App.importData(this)">
+</div>
+
+<!-- 画廊 -->
+<div id="lightbox" class="modal"><div class="close-btn" onclick="App.closeLightbox()">&times;</div><div style="width:100%; height:80%; display:flex; justify-content:center; align-items:center;"><img id="lb-img" class="modal-img" src="" onclick="event.stopPropagation()"></div><div class="modal-bar" onclick="event.stopPropagation()"><button class="nav-arrow" onclick="App.changeSlide(-1)">❮</button><span id="lb-counter" style="min-width:60px; text-align:center;">1 / 1</span><button class="nav-arrow" onclick="App.changeSlide(1)">❯</button></div></div>
+
+<script>
+const DB_CN = {"北京":["东城","西城","朝阳","丰台","石景山","海淀","门头沟","房山","通州","顺义","昌平","大兴","怀柔","平谷","密云","延庆"],"天津":["和平","河东","河西","南开","河北","红桥","东丽","西青","津南","北辰","武清","宝坻","滨海新区","宁河","静海","蓟州"],"河北":["石家庄","唐山","秦皇岛","邯郸","邢台","保定","张家口","承德","沧州","廊坊","衡水"],"山西":["太原","大同","阳泉","长治","晋城","朔州","晋中","运城","忻州","临汾","吕梁"],"内蒙古":["呼和浩特","包头","乌海","赤峰","通辽","鄂尔多斯","呼伦贝尔","巴彦淖尔","乌兰察布","兴安盟","锡林郭勒","阿拉善"],"辽宁":["沈阳","大连","鞍山","抚顺","本溪","丹东","锦州","营口","阜新","辽阳","盘锦","铁岭","朝阳","葫芦岛"],"吉林":["长春","吉林","四平","辽源","通化","白山","松原","白城","延边"],"黑龙江":["哈尔滨","齐齐哈尔","鸡西","鹤岗","双鸭山","大庆","伊春","佳木斯","七台河","牡丹江","黑河","绥化","大兴安岭"],"上海":["黄浦","徐汇","长宁","静安","普陀","虹口","杨浦","闵行","宝山","嘉定","浦东","金山","松江","青浦","奉贤","崇明"],"江苏":["南京","无锡","徐州","常州","苏州","南通","连云港","淮安","盐城","扬州","镇江","泰州","宿迁"],"浙江":["杭州","宁波","温州","嘉兴","湖州","绍兴","金华","衢州","舟山","台州","丽水"],"安徽":["合肥","芜湖","蚌埠","淮南","马鞍山","淮北","铜陵","安庆","黄山","滁州","阜阳","宿州","六安","亳州","池州","宣城"],"福建":["福州","厦门","莆田","三明","泉州","漳州","南平","龙岩","宁德"],"江西":["南昌","景德镇","萍乡","九江","新余","鹰潭","赣州","吉安","宜春","抚州","上饶"],"山东":["济南","青岛","淄博","枣庄","东营","烟台","潍坊","济宁","泰安","威海","日照","临沂","德州","聊城","滨州","菏泽"],"河南":["郑州","开封","洛阳","平顶山","安阳","鹤壁","新乡","焦作","濮阳","许昌","漯河","三门峡","南阳","商丘","信阳","周口","驻马店","济源"],"湖北":["武汉","黄石","十堰","宜昌","襄阳","鄂州","荆门","孝感","荆州","黄冈","咸宁","随州","恩施","仙桃","潜江","天门","神农架"],"湖南":["长沙","株洲","湘潭","衡阳","邵阳","岳阳","常德","张家界","益阳","郴州","永州","怀化","娄底","湘西"],"广东":["广州","韶关","深圳","珠海","汕头","佛山","江门","湛江","茂名","肇庆","惠州","梅州","汕尾","河源","阳江","清远","东莞","中山","潮州","揭阳","云浮"],"广西":["南宁","柳州","桂林","梧州","北海","防城港","钦州","贵港","玉林","百色","贺州","河池","来宾","崇左"],"海南":["海口","三亚","三沙","儋州","五指山","琼海","文昌","万宁","东方","定安","屯昌","澄迈","临高","白沙","昌江","乐东","陵水","保亭","琼中"],"重庆":["渝中","万州","涪陵","大渡口","江北","沙坪坝","九龙坡","南岸","北碚","渝北","巴南","长寿","江津","合川","永川","南川","璧山","铜梁","大足","荣昌","开州","梁平","武隆"],"四川":["成都","自贡","攀枝花","泸州","德阳","绵阳","广元","遂宁","内江","乐山","南充","眉山","宜宾","广安","达州","雅安","巴中","资阳","阿坝","甘孜","凉山"],"贵州":["贵阳","六盘水","遵义","安顺","毕节","铜仁","黔西南","黔东南","黔南"],"云南":["昆明","曲靖","玉溪","保山","昭通","丽江","普洱","临沧","楚雄","红河","文山","西双版纳","大理","德宏","怒江","迪庆"],"西藏":["拉萨","日喀则","昌都","林芝","山南","那曲","阿里"],"陕西":["西安","铜川","宝鸡","咸阳","渭南","延安","汉中","榆林","安康","商洛"],"甘肃":["兰州","嘉峪关","金昌","白银","天水","武威","张掖","平凉","酒泉","庆阳","定西","陇南","临夏","甘南"],"青海":["西宁","海东","海北","黄南","海南","果洛","玉树","海西"],"宁夏":["银川","石嘴山","吴忠","固原","中卫"],"新疆":["乌鲁木齐","克拉玛依","吐鲁番","哈密","昌吉","博尔塔拉","巴音郭楞","阿克苏","克孜勒苏","喀什","和田","伊犁","塔城","阿勒泰"],"香港":["香港"],"澳门":["澳门"],"台湾":["台北","新北","桃园","台中","台南","高雄"]};
+const DB_WORLD = {"亚洲":["🇯🇵 日本","🇰🇷 韩国","🇨🇳 中国","🇹🇭 泰国","🇸🇬 新加坡","🇲🇾 马来西亚","🇻🇳 越南","🇮🇩 印尼","🇵🇭 菲律宾","🇰🇭 柬埔寨","🇱🇦 老挝","🇲🇲 缅甸","🇧🇳 文莱","🇹🇱 东帝汶","🇳🇵 尼泊尔","🇧🇹 不丹","🇮🇳 印度","🇵🇰 巴基斯坦","🇧🇩 孟加拉","🇱🇰 斯里兰卡","🇲🇻 马尔代夫","🇰🇿 哈萨克斯坦","🇰🇬 吉尔吉斯斯坦","🇹🇯 塔吉克斯坦","🇺🇿 乌兹别克斯坦","🇹🇲 土库曼斯坦","🇷🇺 俄罗斯","🇹🇷 土耳其","🇬🇪 格鲁吉亚","🇦🇿 阿塞拜疆","🇦🇲 亚美尼亚","🇨🇾 塞浦路斯","🇮🇷 伊朗","🇮🇶 伊拉克","🇸🇾 叙利亚","🇯🇴 约旦","🇱🇧 黎巴嫩","🇮🇱 以色列","🇵🇸 巴勒斯坦","🇸🇦 沙特阿拉伯","🇾🇪 也门","🇴🇲 阿曼","🇦🇪 阿联酋","🇶🇦 卡塔尔","🇰🇼 科威特","🇧🇭 巴林","🇲🇳 蒙古","🇰🇵 朝鲜"],"欧洲":["🇷🇺 俄罗斯","🇹🇷 土耳其","🇰🇿 哈萨克斯坦","🇬🇪 格鲁吉亚","🇦🇿 阿塞拜疆","🇬🇧 英国","🇮🇪 爱尔兰","🇫🇷 法国","🇲🇨 摩纳哥","🇳🇱 荷兰","🇧🇪 比利时","🇱🇺 卢森堡","🇩🇪 德国","🇨🇭 瑞士","🇱🇮 列支敦士登","🇦🇹 奥地利","🇵🇱 波兰","🇨🇿 捷克","🇸🇰 斯洛伐克","🇭🇺 匈牙利","🇧🇾 白俄罗斯","🇺🇦 乌克兰","🇲🇩 摩尔多瓦","🇪🇪 爱沙尼亚","🇱🇻 拉脱维亚","🇱🇹 立陶宛","🇩🇰 丹麦","🇳🇴 挪威","🇸🇪 瑞典","🇫🇮 芬兰","🇮🇸 冰岛","🇪🇸 西班牙","🇵🇹 葡萄牙","🇦🇩 安道尔","🇮🇹 意大利","🇻🇦 梵蒂冈","🇸🇲 圣马力诺","🇲🇹 马耳他","🇬🇷 希腊","🇸🇮 斯洛文尼亚","🇭🇷 克罗地亚","🇧🇦 波黑","🇲🇪 黑山","🇷🇸 塞尔维亚","🇽🇰 科索沃","🇦🇱 阿尔巴尼亚","🇲🇰 北马其顿","🇧🇬 保加利亚","🇷🇴 罗马尼亚"],"北美洲":["🇺🇸 美国","🇨🇦 加拿大","🇲🇽 墨西哥","🇬🇱 格陵兰","🇨🇺 古巴","🇯🇲 牙买加","🇭🇹 海地","🇩🇴 多米尼加","🇧🇸 巴哈马","🇵🇦 巴拿马","🇨🇷 哥斯达黎加","🇳🇮 尼加拉瓜","🇭🇳 洪都拉斯","🇸🇻 萨尔瓦多","🇬🇹 危地马拉","🇧🇿 伯利兹"],"南美洲":["🇨🇴 哥伦比亚","🇻🇪 委内瑞拉","🇬🇾 圭亚那","🇸🇷 苏里南","🇪🇨 厄瓜多尔","🇵🇪 秘鲁","🇧🇴 玻利维亚","🇧🇷 巴西","🇨🇱 智利","🇦🇷 阿根廷","🇺🇾 乌拉圭","🇵🇾 巴拉圭"],"非洲":["🇪🇬 埃及","🇱🇾 利比亚","🇹🇳 突尼斯","🇩🇿 阿尔及利亚","🇲🇦 摩洛哥","🇸🇩 苏丹","🇸🇸 南苏丹","🇪🇹 埃塞俄比亚","🇪🇷 厄立特里亚","🇸🇴 索马里","🇩🇯 吉布提","🇰🇪 肯尼亚","🇹🇿 坦桑尼亚","🇺🇬 乌干达","🇷🇼 卢旺达","🇧🇮 布隆迪","🇸🇨 塞舌尔","🇹🇩 乍得","🇨🇫 中非","🇨🇲 喀麦隆","🇬🇶 赤道几内亚","🇬🇦 加蓬","🇨🇬 刚果(布)","🇨🇩 刚果(金)","🇸🇹 圣多美","🇲🇷 毛里塔尼亚","🇸🇳 塞内加尔","🇬🇲 冈比亚","🇲🇱 马里","🇧🇫 布基纳法索","🇬🇳 几内亚","🇬🇼 几内亚比绍","🇨🇻 佛得角","🇸🇱 塞拉利昂","🇱🇷 利比里亚","🇨🇮 科特迪瓦","🇬🇭 加纳","🇹🇬 多哥","🇧🇯 贝宁","🇳🇬 尼日利亚","🇳🇪 尼日尔","🇿🇲 赞比亚","🇦🇴 安哥拉","🇿🇼 津巴布韦","🇲🇼 马拉维","🇲🇿 莫桑比克","🇧🇼 博茨瓦纳","🇳🇦 纳米比亚","🇿🇦 南非","🇸🇿 斯威士兰","🇱🇸 莱索托","🇲🇬 马达加斯加","🇰🇲 科摩罗","🇲🇺 毛里求斯"],"大洋洲":["🇦🇺 澳大利亚","🇳🇿 新西兰","🇵🇬 巴布亚新几内亚","🇫🇯 斐济","🇸🇧 所罗门群岛","🇻🇺 瓦努阿图","🇼🇸 萨摩亚","🇹🇴 汤加","🇰🇮 基里巴斯","🇹🇻 图瓦卢","🇳🇷 瑙鲁","🇵🇼 帕劳","🇫🇲 密克罗尼西亚","🇲🇭 马绍尔群岛"],"南极洲":["🇦🇶 南极洲"]};
+const ALL_COUNTRIES = [...new Set(Object.values(DB_WORLD).flat())];
+
+const App = {
+    db: null, mode: 'china', galleryList: [], curIdx: 0, editingId: null, currentImgs: [],
+
+    init: async function() {
+        this.initUI();
+        try { await this.openDB(); this.loadList(); } catch(e){ console.error(e); }
+        document.addEventListener('keydown', e => { if(document.getElementById('lightbox').style.display==='flex'){ if(e.key==='ArrowLeft')this.changeSlide(-1); if(e.key==='ArrowRight')this.changeSlide(1); if(e.key==='Escape')this.closeLightbox(); }});
+        document.getElementById('inp-dream').addEventListener('keypress', e => { if(e.key==='Enter') this.addDream(); });
+    },
+
+    initUI: function() {
+        const pSel=document.getElementById('inp-prov'), dl=document.getElementById('dl-world');
+        pSel.innerHTML='<option value="">请选择省份</option>';
+        Object.keys(DB_CN).forEach(p=>pSel.add(new Option(p,p)));
+        ALL_COUNTRIES.forEach(c=>{const o=document.createElement('option');o.value=c;dl.appendChild(o)});
+        document.getElementById('inp-date').valueAsDate = new Date();
+    },
+
+    openDB: function() {
+        return new Promise((res, rej) => {
+            const req = indexedDB.open('TravelUltimate_V5_Edit', 3);
+            req.onupgradeneeded = e => {
+                const db = e.target.result;
+                if(!db.objectStoreNames.contains('logs')) db.createObjectStore('logs', {keyPath:'id', autoIncrement:true});
+                if(!db.objectStoreNames.contains('dreams')) db.createObjectStore('dreams', {keyPath:'id', autoIncrement:true});
+            };
+            req.onsuccess = e => { this.db = e.target.result; res(); };
+            req.onerror = rej;
+        });
+    },
+
+    switchTab: function(tab) {
+        document.querySelectorAll('.nav-item').forEach(e => e.classList.remove('active'));
+        document.getElementById('tab-'+tab).classList.add('active');
+        ['list','gallery','stats','dreams'].forEach(p => document.getElementById('page-'+p).classList.add('hidden'));
+        document.getElementById('page-'+tab).classList.remove('hidden');
+        if(tab==='list') this.loadList();
+        if(tab==='gallery') this.loadGallery();
+        if(tab==='stats') this.loadStats();
+        if(tab==='dreams') this.loadDreams();
+    },
+
+    setType: function(type) {
+        this.mode = type;
+        const isCn = type==='china';
+        document.getElementById('sw-cn').classList.toggle('active', isCn);
+        document.getElementById('sw-wd').classList.toggle('active', !isCn);
+        document.querySelectorAll('.grp-cn').forEach(e => e.classList.toggle('hidden', !isCn));
+        document.querySelectorAll('.grp-wd').forEach(e => e.classList.toggle('hidden', isCn));
+    },
+
+    updCity: function() {
+        const p=document.getElementById('inp-prov').value, cSel=document.getElementById('inp-city');
+        cSel.innerHTML='<option value="">请选择城市</option>';
+        if(p&&DB_CN[p]) DB_CN[p].forEach(c=>cSel.add(new Option(c,c)));
+    },
+
+    compress: function(file) {
+        return new Promise(res => {
+            if(file.size < 300*1024) { const r=new FileReader(); r.onload=e=>res(e.target.result); r.readAsDataURL(file); return; }
+            const r = new FileReader(); r.readAsDataURL(file);
+            r.onload = e => {
+                const img = new Image(); img.src = e.target.result;
+                img.onload = () => {
+                    const cvs = document.createElement('canvas');
+                    const max=1200; let w=img.width, h=img.height;
+                    if(w>h && w>max) {h*=max/w; w=max;} else if(h>max) {w*=max/h; h=max;}
+                    cvs.width=w; cvs.height=h;
+                    cvs.getContext('2d').drawImage(img,0,0,w,h);
+                    res(cvs.toDataURL('image/jpeg', 0.75));
+                };
+            };
+        });
+    },
+
+    // --- 编辑模式 (NEW) ---
+    editRecord: function(id) {
+        const tx = this.db.transaction(['logs'], 'readonly');
+        tx.objectStore('logs').get(id).onsuccess = e => {
+            const r = e.target.result;
+            if(!r) return;
+            
+            // 1. 切换表单模式
+            this.setType(r.type);
+            
+            // 2. 填充数据
+            if(r.type==='china') {
+                document.getElementById('inp-prov').value = r.main;
+                this.updCity();
+                document.getElementById('inp-city').value = r.sub;
+            } else {
+                document.getElementById('inp-country').value = r.main;
+            }
+            document.getElementById('inp-spot').value = r.spot;
+            document.getElementById('inp-date').value = r.date;
+            document.getElementById('inp-note').value = r.note;
+            
+            // 3. 状态变更
+            this.editingId = r.id;
+            this.currentImgs = r.imgs || []; // 暂存已有图片
+            document.getElementById('btn-save').innerText = "🔄 更新记录";
+            document.getElementById('btn-cancel').classList.remove('hidden');
+            document.getElementById('input-card').classList.add('editing');
+            
+            // 滚动到顶部
+            window.scrollTo({top:0, behavior:'smooth'});
+            this.toast("已进入编辑模式");
+        };
+    },
+
+    cancelEdit: function() {
+        this.editingId = null;
+        this.currentImgs = [];
+        this.resetForm();
+        document.getElementById('btn-save').innerText = "✨ 保存美好回忆";
+        document.getElementById('btn-cancel').classList.add('hidden');
+        document.getElementById('input-card').classList.remove('editing');
+    },
+
+    save: async function() {
+        const btn=document.getElementById('btn-save'), isCn=this.mode==='china';
+        const main = isCn ? document.getElementById('inp-prov').value : document.getElementById('inp-country').value;
+        const date = document.getElementById('inp-date').value;
+        if(!main || !date) return this.toast("请填写地点和日期");
+        
+        btn.disabled = true; btn.innerText = "⏳ 处理中...";
+        const files = document.getElementById('inp-photos').files;
+        const newImgs = await Promise.all(Array.from(files).map(f => this.compress(f)));
+        
+        // 合并图片：如果是编辑模式，保留旧图 + 追加新图
+        const finalImgs = this.editingId ? [...this.currentImgs, ...newImgs.filter(i=>i)] : newImgs.filter(i=>i);
+
+        const rec = { 
+            type:this.mode, main, sub:isCn?document.getElementById('inp-city').value:'', 
+            spot:document.getElementById('inp-spot').value, date, note:document.getElementById('inp-note').value, 
+            imgs:finalImgs, ts:Date.now() 
+        };
+        
+        // 如果是编辑，保留ID
+        if(this.editingId) rec.id = this.editingId;
+
+        const tx = this.db.transaction(['logs'], 'readwrite');
+        if(this.editingId) tx.objectStore('logs').put(rec); // Update
+        else tx.objectStore('logs').add(rec); // Add
+        
+        tx.oncomplete = () => { 
+            this.toast(this.editingId ? "修改已保存" : "记录已保存"); 
+            this.cancelEdit(); // 退出编辑状态 & 重置表单
+            this.loadList(); 
+            btn.disabled=false; 
+        };
+    },
+
+    resetForm: function() {
+        document.getElementById('inp-spot').value=''; document.getElementById('inp-note').value=''; document.getElementById('inp-photos').value='';
+        if(this.mode==='world') document.getElementById('inp-country').value='';
+        // 保留省份选择不重置，优化连续录入体验
+    },
+
+    // --- 数据管理 (NEW) ---
+    exportData: async function() {
+        const tx = this.db.transaction(['logs', 'dreams'], 'readonly');
+        const logs = await new Promise(r => tx.objectStore('logs').getAll().onsuccess = e => r(e.target.result));
+        const dreams = await new Promise(r => tx.objectStore('dreams').getAll().onsuccess = e => r(e.target.result));
+        
+        const data = JSON.stringify({ logs, dreams });
+        const blob = new Blob([data], {type: 'application/json'});
+        const url = URL.createObjectURL(blob);
+        
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `travel_backup_${new Date().toISOString().split('T')[0]}.json`;
+        a.click();
+    },
+
+    importData: function(input) {
+        const file = input.files[0];
+        if(!file) return;
+        const reader = new FileReader();
+        reader.onload = async e => {
+            try {
+                const data = JSON.parse(e.target.result);
+                const tx = this.db.transaction(['logs', 'dreams'], 'readwrite');
+                if(data.logs) data.logs.forEach(r => { delete r.id; tx.objectStore('logs').add(r); });
+                if(data.dreams) data.dreams.forEach(d => { delete d.id; tx.objectStore('dreams').add(d); });
+                tx.oncomplete = () => { this.toast("数据恢复成功！"); this.switchTab('list'); };
+            } catch(err) { this.toast("文件格式错误"); }
+        };
+        reader.readAsText(file);
+    },
+
+    resetData: function() {
+        if(!confirm("⚠️ 警告：这将清空所有记录和照片，且无法撤销！\n确定要重置吗？")) return;
+        if(!confirm("再次确认：真的要清空所有数据吗？")) return;
+        const req = indexedDB.deleteDatabase('TravelUltimate_V5_Edit');
+        req.onsuccess = () => { alert("数据已重置，页面将刷新"); location.reload(); };
+    },
+
+    // --- 常规逻辑 ---
+    jumpToGallery: function(id) {
+        this.switchTab('gallery');
+        setTimeout(() => {
+            const target = document.querySelector(`.tl-item[data-id="${id}"]`);
+            if(target) { target.scrollIntoView({behavior:'smooth', block:'center'}); target.classList.add('highlight-flash'); setTimeout(()=>target.classList.remove('highlight-flash'),2000); }
+            else this.toast("该记录没有包含照片哦");
+        }, 200);
+    },
+
+    loadList: function() {
+        if(!this.db) return;
+        const el=document.getElementById('list-container'); el.innerHTML='';
+        this.db.transaction(['logs'],'readonly').objectStore('logs').getAll().onsuccess = e => {
+            const list = e.target.result||[]; list.sort((a,b)=>new Date(b.date)-new Date(a.date));
+            if(!list.length) { el.innerHTML='<div style="text-align:center;color:#fff;margin-top:40px;">暂无记录</div>'; return; }
+            list.forEach(r => {
+                const isCn=r.type==='china', loc=isCn?`${r.main} · ${r.sub}`:r.main, hasP=r.imgs&&r.imgs.length>0;
+                const div=document.createElement('div'); div.className=`record-card ${isCn?'cn':'wd'}`;
+                // 点击卡片跳转
+                div.onclick=(evt)=>{ if(!['btn-act','btn-del','btn-edit'].some(c=>evt.target.classList.contains(c))) this.jumpToGallery(r.id); };
+                div.innerHTML=`
+                    <div class="rc-header"><div><span class="rc-loc">${loc}</span><span class="rc-sub">${r.spot?'@'+r.spot:''}</span></div><span class="rc-date">${r.date}</span></div>
+                    ${r.note?`<div class="rc-note">${r.note}</div>`:''}
+                    ${hasP?`<div class="jump-badge">📸 查看 ${r.imgs.length} 张相册图片 ➜</div>`:''}
+                    <div class="actions">
+                        <button class="btn-act btn-edit" onclick="App.editRecord(${r.id})">✎ 编辑</button>
+                        <button class="btn-act btn-del" onclick="App.del(${r.id})">删除</button>
+                    </div><div style="clear:both;"></div>
+                `;
+                el.appendChild(div);
+            });
+        };
+    },
+
+    loadGallery: function() {
+        if(!this.db) return;
+        const root=document.getElementById('timeline-root'); root.innerHTML=''; this.galleryList=[]; let gIdx=0;
+        this.db.transaction(['logs'],'readonly').objectStore('logs').getAll().onsuccess = e => {
+            const list=e.target.result||[], pLogs=list.filter(r=>r.imgs&&r.imgs.length>0).sort((a,b)=>new Date(b.date)-new Date(a.date));
+            if(!pLogs.length) { root.innerHTML='<div style="text-align:center;padding:40px;color:#fff;">暂无相册内容</div>'; return; }
+            pLogs.forEach(r => {
+                const d=new Date(r.date), day=d.getDate(), my=`${d.getFullYear()}.${d.getMonth()+1}`, loc=r.type==='china'?r.main:r.main;
+                let gridHtml=''; r.imgs.forEach(src=>{ this.galleryList.push({src}); const idx=gIdx++; gridHtml+=`<div class="stack-img" onclick="App.openLightbox(${idx})"><img src="${src}" loading="lazy"></div>`; });
+                const item=document.createElement('div'); item.className='tl-item'; item.setAttribute('data-id', r.id);
+                item.innerHTML=`<div class="tl-date-box"><div class="tl-day">${day}</div><div class="tl-my">${my}</div></div><div class="tl-line"></div><div class="tl-dot"></div><div class="tl-card"><div style="font-weight:700;margin-bottom:5px;color:#333;">${loc} ${r.spot?'@'+r.spot:''}</div>${r.note?`<div style="font-size:13px;color:#666;margin-bottom:8px;">${r.note}</div>`:''}<div class="stack-grid">${gridHtml}</div></div>`;
+                root.appendChild(item);
+            });
+        };
+    },
+
+    loadStats: function() {
+        if(!this.db) return;
+        this.db.transaction(['logs'],'readonly').objectStore('logs').getAll().onsuccess = e => {
+            const all=e.target.result||[]; let nP=0, pl=new Set(), cn=new Set(), wd=new Set();
+            all.forEach(r=>{ if(r.imgs)nP+=r.imgs.length; pl.add(r.main); if(r.type==='china')cn.add(r.main); if(r.type==='world')wd.add(r.main); });
+            document.getElementById('st-trips').innerText=all.length; document.getElementById('st-photos').innerText=nP; document.getElementById('st-places').innerText=pl.size;
+            const box=document.getElementById('stats-container'); box.innerHTML='';
+            const cnDiv=document.createElement('div'); cnDiv.className='cont-card';
+            let cnHtml=''; Object.keys(DB_CN).forEach(p=>{ const hit=cn.has(p); cnHtml+=`<span class="badge ${hit?'lit-cn':''}">${p}</span>`; });
+            cnDiv.innerHTML=`<div class="cont-title"><span>🇨🇳 华夏足迹</span><span>${cn.size}/34</span></div><div class="badge-wall">${cnHtml}</div>`; box.appendChild(cnDiv);
+            Object.entries(DB_WORLD).forEach(([cont, cts]) => {
+                const vis=cts.filter(c=>wd.has(c)); const card=document.createElement('div'); card.className='cont-card';
+                let html=''; if(vis.length>0) vis.forEach(c=>html+=`<span class="badge lit">${c}</span>`); else html='<span style="font-size:12px;color:#999;">暂未涉足</span>';
+                card.innerHTML=`<div class="cont-title"><span>${cont}</span><span>${vis.length}</span></div><div class="badge-wall">${html}</div>`; box.appendChild(card);
+            });
+        };
+    },
+
+    addDream: function() {
+        const input = document.getElementById('inp-dream'); const text = input.value.trim();
+        if(!text) return this.toast("写下你的梦想吧！");
+        const dream = { text: text, done: false, created: Date.now() };
+        const tx = this.db.transaction(['dreams'], 'readwrite'); tx.objectStore('dreams').add(dream); tx.oncomplete = () => { input.value = ''; this.loadDreams(); };
+    },
+    loadDreams: function() {
+        const container = document.getElementById('dream-container'); container.innerHTML = '';
+        this.db.transaction(['dreams'], 'readonly').objectStore('dreams').getAll().onsuccess = e => {
+            const list = e.target.result || []; list.sort((a, b) => a.done === b.done ? 0 : a.done ? 1 : -1);
+            if(list.length === 0) { container.innerHTML = '<div style="text-align:center;color:#fff;opacity:0.8;">还没有梦想清单，快去许愿吧 ✨</div>'; return; }
+            list.forEach(d => {
+                const el = document.createElement('div'); el.className = `dream-item ${d.done ? 'done' : ''}`;
+                el.innerHTML = `<div class="checkbox-wrapper" onclick="App.toggleDream(${d.id}, ${d.done})"><div class="checkbox-icon">✔</div></div><div class="dream-text">${d.text}</div><button class="dream-del" onclick="App.delDream(${d.id})">&times;</button>`;
+                container.appendChild(el);
+            });
+        };
+    },
+    toggleDream: function(id, status) { if(!status){if(!confirm("🎉 确认已经实现了这个梦想吗？"))return;} const tx=this.db.transaction(['dreams'],'readwrite'); tx.objectStore('dreams').get(id).onsuccess=e=>{const d=e.target.result;d.done=!status;tx.objectStore('dreams').put(d);}; tx.oncomplete=()=>{if(!status)this.toast("太棒了！"); this.loadDreams();}; },
+    delDream: function(id) { if(!confirm("确定删除？"))return; const tx=this.db.transaction(['dreams'],'readwrite'); tx.objectStore('dreams').delete(id); tx.oncomplete=()=>this.loadDreams(); },
+
+    openLightbox: function(idx) { this.curIdx=idx; this.updLight(); document.getElementById('lightbox').style.display='flex'; },
+    closeLightbox: function() { document.getElementById('lightbox').style.display='none'; },
+    changeSlide: function(step) { const len=this.galleryList.length; this.curIdx=(this.curIdx+step+len)%len; this.updLight(); },
+    updLight: function() { document.getElementById('lb-img').src=this.galleryList[this.curIdx].src; document.getElementById('lb-counter').innerText=`${this.curIdx+1} / ${this.galleryList.length}`; },
+    del: function(id) { if(!confirm('确定删除?')) return; const tx=this.db.transaction(['logs'],'readwrite'); tx.objectStore('logs').delete(id); tx.oncomplete=()=>{ this.toast('已删除'); this.loadList(); }; },
+    toast: function(msg) { const t=document.getElementById('toast'); t.innerText=msg; t.style.display='block'; setTimeout(()=>t.style.display='none',2000); }
+};
+
+window.onload = () => App.init();
+</script>
+</body>
+</html>
